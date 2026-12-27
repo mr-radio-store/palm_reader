@@ -1,0 +1,6 @@
+users.json
+.secret_key
+certs/
+readings/
+__pycache__/
+*.pyc

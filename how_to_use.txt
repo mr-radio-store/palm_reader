@@ -1,0 +1,72 @@
+1. Install (once)
+Command	What it does
+pip install -r requirements.txt	Installs everything the app needs
+pip install mediapipe	Optional: better automatic hand detection
+2. Start the web app (app.py)
+Command	What it does
+python app.py --host 127.0.0.1	PC only. Open http://localhost:5000; upload a photo or use the webcam
+python app.py	PC + phones on the same Wi-Fi. Phones use "Take photo" (no live camera)
+python app.py --https	PC + phones on the same Wi-Fi with live camera. Tap Advanced → Proceed once on each phone
+python app.py --phone	Easiest for phones: Cloudflare tunnel; falls back to --https with no internet
+python app.py --tunnel	Tunnel only: works on any network, no warnings, needs internet
+start_phone.bat	Double-click version of --phone; installs packages the first time
+
+Extra options (add to any line above):
+
+Option	What it does
+--port 8080	Use another port instead of 5000
+--no-browser	Don't open the browser automatically
+--cert my.pem --key my.key	Use your own real certificate
+--public-url https://palm.example.com	When running behind your own domain
+
+Stop the server: Ctrl + C
+
+Login: OFF by default (open mode). Visitors open the page and use it straight away -- no username or
+password. Each browser gets its own private guest session, and its readings are saved in
+readings\guest-xxxxxxxx (only that browser can open them).
+Option	What it does
+--login	Require username + password again (old behaviour)
+set PALM_LOGIN=1	Same as --login, via an environment variable
+/login?admin=1	Admin sign-in page while open mode is on (the /admin page still needs an admin account)
+
+3. Manage logins (manage_users.py)
+Command	What it does
+python manage_users.py add dara	Add a user (asks for the password)
+python manage_users.py add boss --admin	Add an admin (can manage users at /admin)
+python manage_users.py passwd dara	Change a password
+python manage_users.py delete dara	Delete a user
+python manage_users.py list	Show all users
+4. Reading without the web page (main.py)
+
+Simplest:
+
+python main.py --name Dara --birthday 1990-05-15 --image E:\photos\palm.jpg
+Option	What it does
+--name Dara	Your name
+--birthday 1990-05-15	Birthday (year-month-day)
+--hand right / left	Writing hand
+--focus health	general, love, career, money, study, health, family
+--image palm.jpg	Read from a photo
+(no --image)	Uses the webcam instead
+--camera 1	Use the second webcam
+--auto	Webcam takes the photo automatically
+--both	Also read the other hand (the past)
+--past-image other.jpg	Photo of the other hand
+--lang zh / km	Chinese / Khmer (default English)
+--forecast day / month / year	Add a forecast
+--date 2026-12-25	Which day (or 2026-12 month, 2027 year)
+--out D:\results	Where to save the reading
+--no-browser	Don't open the saved report at the end
+
+Optional personal details:
+
+Option	What it does
+--sex female	male / female: lucky directions and 10-year luck periods
+--btime 08:30	Birth time (24 h): hour pillar, Moon sign
+--place phnom_penh	Birthplace: rising sign (e.g. bangkok, beijing, london)
+--rel single	single, dating, married, separated
+--job business	student, employee, business, freelancer, homemaker, retired, seeking
+
+Full example:
+
+python main.py --name Dara --birthday 1990-05-15 --hand right --focus love --image palm.jpg --sex female --btime 08:30 --place phnom_penh --rel single --job business --forecast month --date 2026-12 --lang km

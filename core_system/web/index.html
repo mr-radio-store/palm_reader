@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14101f">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Palm Reader</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#14101f; --card:#1d1730; --line:#3b3152; --text:#eee6d8; --muted:#b9a9d6; --gold:#f2c46d; --ok:#5fd38a; --warn:#f2a65a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,"Segoe UI",Arial,sans-serif; }
+  header { padding:28px 20px 8px; text-align:center; }
+  header h1 { margin:0; font-family:Georgia,serif; font-weight:normal; color:var(--gold); font-size:34px; letter-spacing:1px; }
+  header p { margin:6px 0 0; color:var(--muted); }
+  main { max-width:980px; margin:0 auto; padding:12px 16px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin:16px 0; }
+  .card h2 { margin:0 0 14px; font-family:Georgia,serif; font-weight:normal; color:var(--gold); font-size:21px; }
+  .step { display:inline-block; width:26px; height:26px; border-radius:50%; background:var(--gold); color:#14101f; text-align:center; line-height:26px; font-size:14px; margin-right:8px; font-family:system-ui; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:5px; }
+  input[type=text], input[type=date], select { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--line); background:#120e1d; color:var(--text); font-size:15px; }
+  .seg { display:flex; gap:6px; } .seg label { margin:0; flex:1; }
+  .seg input { display:none; } .seg span { display:block; text-align:center; padding:10px; border:1px solid var(--line); border-radius:9px; cursor:pointer; color:var(--text); font-size:15px; }
+  .seg input:checked + span { background:var(--gold); color:#14101f; border-color:var(--gold); }
+  .bsel { display:grid; grid-template-columns:1fr 1.1fr 1.25fr; gap:6px; }
+  .bsel select { padding:10px 6px; min-width:0; }
+  @media (min-width:760px) { #details .grid { grid-template-columns:1fr 1.55fr 1fr 1fr; } }
+  .check { display:flex; align-items:center; gap:8px; margin-top:14px; color:var(--text); font-size:14px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tab { flex:1; padding:12px; border-radius:10px; border:1px solid var(--line); background:#120e1d; color:var(--text); font-size:16px; cursor:pointer; }
+  .tab.active { background:var(--gold); color:#14101f; border-color:var(--gold); font-weight:600; }
+  .slots { display:flex; gap:10px; margin-bottom:12px; }
+  .slot { flex:1; border:1px dashed var(--line); border-radius:10px; padding:10px; text-align:center; font-size:13px; color:var(--muted); cursor:pointer; min-height:92px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+  .slot.active { border:2px solid var(--gold); color:var(--text); }
+  .slot img { max-height:110px; max-width:100%; border-radius:8px; }
+  .fcard { margin-top:16px; border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#171226; }
+  .fcard h3 { margin:0 0 4px; color:var(--gold); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .fcard .intro { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .crit { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; }
+  .crit > div { background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .crit .cn { font-weight:600; display:flex; justify-content:space-between; gap:8px; }
+  .crit p { margin:6px 0 0; font-size:14px; line-height:1.45; }
+  .fcard ul { margin:6px 0; padding-left:20px; } .fcard li { margin:3px 0; font-size:14px; }
+  .fcard ul.ck { list-style:none; padding-left:4px; } .fcard ul.ck li::before { content:"\2610  "; color:var(--gold); }
+  .stage { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:16/9; max-height:72vh; margin:0 auto; }
+  .stage video, .stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .stage.mirror video, .stage.mirror canvas { transform:scaleX(-1); }   /* front / selfie camera only */
+  .camtools { position:absolute; right:10px; top:10px; display:flex; gap:8px; z-index:2; }
+  .camtools button { width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.55); color:#fff; font-size:20px; cursor:pointer; }
+  .camtools button.on { background:var(--gold); color:#14101f; }
+  #camSelect { max-width:220px; }
+  .pill { position:absolute; left:12px; top:12px; padding:7px 12px; border-radius:20px; background:rgba(0,0,0,.65); font-size:14px; color:var(--warn); }
+  .pill.ok { color:var(--ok); }
+  .placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); text-align:center; padding:20px; }
+  .row { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+  button.main { padding:12px 22px; border-radius:10px; border:0; background:var(--gold); color:#14101f; font-size:16px; font-weight:600; cursor:pointer; }
+  button.alt { padding:11px 18px; border-radius:10px; border:1px solid var(--line); background:#120e1d; color:var(--text); font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:30px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--gold); color:var(--text); }
+  .hint { color:var(--muted); font-size:13px; margin-top:10px; }
+  .err { color:#ff8f8f; margin-top:10px; min-height:1em; }
+  #result { display:none; }
+  .imgs { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .imgs figure { margin:0; } .imgs img { width:100%; border-radius:10px; border:1px solid var(--line); }
+  figcaption { text-align:center; color:var(--muted); font-size:13px; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:6px; }
+  td { padding:7px 10px; border-bottom:1px solid var(--line); } td:first-child { color:var(--muted); width:190px; }
+  .reading h3 { font-family:Georgia,serif; font-weight:normal; color:var(--gold); font-size:22px; margin:22px 0 6px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .reading p { font-family:Georgia,serif; font-size:17px; line-height:1.65; margin:8px 0; }
+  .note { color:var(--warn); font-size:14px; } .disc { color:#8f84a6; font-size:13px; margin-top:22px; }
+  .spinner { display:none; width:22px; height:22px; border:3px solid var(--line); border-top-color:var(--gold); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  a { color:var(--gold); }
+  .ftabs { display:flex; gap:6px; margin-bottom:12px; max-width:420px; }
+  .ftabs .tab { padding:9px; font-size:15px; }
+  .frow { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .frow > div { min-width:150px; }
+  .fhead { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .fhead h3 { margin:0; font-family:Georgia,serif; font-weight:normal; color:var(--gold); font-size:22px; }
+  .stars { color:var(--gold); letter-spacing:2px; font-size:18px; } .stars .off { color:#4a3f63; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .chip { background:#120e1d; border:1px solid var(--line); border-radius:20px; padding:5px 12px; font-size:13px; }
+  .chip b { color:var(--gold); }
+  .areas { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:12px 0; }
+  .area { background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .area h4 { margin:0 0 4px; font-size:15px; } .area p { margin:6px 0 0; font-size:14px; line-height:1.45; color:#ddd3c4; }
+  .box { background:#120e1d; border-left:3px solid var(--gold); border-radius:6px; padding:10px 12px; margin:10px 0; font-size:15px; line-height:1.5; }
+  .good { color:var(--ok); } .care { color:var(--warn); }
+  .alert { border-radius:10px; padding:10px 12px; margin:10px 0; font-size:15px; line-height:1.45; }
+  .alert.major { background:#3a1418; border:1px solid #b3424d; color:#ffd2d6; }
+  .alert.minor { background:#33260f; border:1px solid #a87a2c; color:#ffe2b0; }
+  .acts { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:8px; margin:10px 0; }
+  .act { display:flex; align-items:center; gap:8px; background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:14px; }
+  .act .ai { font-size:20px; } .act .an { flex:1; }
+  .lv { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .lv.excellent { background:#1d5a34; color:#bff5cf; } .lv.good { background:#2c4a24; color:#d7f2b8; }
+  .lv.fair { background:#3a3550; color:#d9d2ee; } .lv.avoid { background:#5a1d24; color:#ffc9cf; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid #fff6; vertical-align:-2px; margin-right:5px; }
+  h4.sub { margin:16px 0 4px; color:var(--gold); font-family:Georgia,serif; font-weight:normal; font-size:18px; }
+  .bestgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin:8px 0; }
+  .bestgrid div { background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:14px; }
+  .bestgrid b { color:var(--gold); font-weight:600; }
+  .calbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0 8px; }
+  .calbar .nav { padding:8px 14px; font-size:20px; line-height:1; }
+  .callabel { min-width:170px; text-align:center; font-family:Georgia,serif; font-size:21px; color:var(--gold); }
+  .colorby { margin-left:auto; display:flex; align-items:center; gap:8px; } .colorby label { margin:0; }
+  .colorby select { width:auto; padding:8px 10px; }
+  .calsum { color:var(--muted); font-size:14px; margin-bottom:10px; min-height:1.2em; }
+  .calsum b { color:var(--text); }
+  .cgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cgrid .wd { text-align:center; color:var(--muted); font-size:12px; padding-bottom:2px; }
+  .cell { position:relative; min-height:74px; border-radius:9px; border:1px solid transparent; padding:6px 7px; cursor:pointer;
+          display:flex; flex-direction:column; justify-content:space-between; transition:transform .08s; }
+  .cell:hover { transform:translateY(-1px); filter:brightness(1.15); }
+  .cell .dn { font-size:16px; font-weight:600; } .cell .ic { position:absolute; top:5px; right:6px; font-size:13px; }
+  .cell .sc { font-size:12px; opacity:.9; } .cell.today { box-shadow:0 0 0 2px #fff inset; }
+  .cell.sel { box-shadow:0 0 0 3px var(--gold) inset; } .cell.blank { cursor:default; background:transparent; }
+  .ygrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .ygrid .cell { min-height:96px; } .ygrid .th { font-size:12px; opacity:.85; line-height:1.3; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:10px; align-items:center; }
+  .legend .scale { display:flex; align-items:center; gap:6px; }
+  .legend .scale i { width:90px; height:10px; border-radius:5px; background:linear-gradient(90deg,hsl(20,55%,38%),hsl(75,55%,38%),hsl(135,55%,38%)); }
+  .legend .todaykey { border:2px solid #fff; border-radius:5px; padding:0 5px; }
+  @media (max-width:600px) { .cell { min-height:54px; padding:4px; } .cell .sc { display:none; }
+    .cell .dn { font-size:14px; } .cell .ic { position:static; font-size:10px; line-height:1.1; order:2; word-break:break-all; } .ygrid { grid-template-columns:repeat(3,1fr); }
+    .colorby { margin-left:0; } .callabel { min-width:120px; font-size:18px; } }
+  html:lang(km) body, html:lang(km) input, html:lang(km) select, html:lang(km) button {
+    font-family:"Noto Sans Khmer","Khmer OS Battambang","Khmer OS","Khmer OS System","Khmer UI","Leelawadee UI",system-ui,sans-serif; }
+  html:lang(km) .reading p, html:lang(km) .fsent, html:lang(km) h1, html:lang(km) h2, html:lang(km) h3, html:lang(km) h4 {
+    font-family:"Noto Serif Khmer","Khmer OS Battambang","Khmer OS","Khmer UI",serif; line-height:1.9; }
+  html:lang(zh) body, html:lang(zh) input, html:lang(zh) select, html:lang(zh) button {
+    font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif; }
+  html:lang(zh) .reading p, html:lang(zh) .fsent, html:lang(zh) h1, html:lang(zh) h2, html:lang(zh) h3, html:lang(zh) h4 {
+    font-family:"Noto Serif SC","Songti SC","SimSun","Microsoft YaHei",serif; }
+  header { position:relative; }
+  .langs { position:absolute; right:16px; top:16px; display:flex; gap:4px; background:#120e1d; border:1px solid var(--line);
+           border-radius:20px; padding:3px; }
+  .langs button { border:0; background:none; color:var(--muted); padding:6px 12px; border-radius:16px; cursor:pointer; font-size:14px; }
+  .langs button.on { background:var(--gold); color:#14101f; font-weight:600; }
+  .who { position:absolute; left:16px; top:18px; display:flex; gap:12px; align-items:center; font-size:14px; color:var(--muted); }
+  .who a { color:var(--gold); text-decoration:none; } .who span:empty { display:none; }
+  .snap { width:100%; margin-bottom:12px; padding:16px; font-size:17px; display:none; }
+  @media (max-width:640px) { .who { position:static; justify-content:center; margin-bottom:8px; }
+    main { padding:8px 10px 40px; } .card { padding:16px 14px; } header h1 { font-size:28px; }
+    .tab { padding:12px 6px; font-size:15px; } input[type=text], select { font-size:16px; } }
+  @media (max-width:640px) { .langs { position:static; justify-content:center; margin:0 auto 10px; width:max-content; } }
+  .fsent { font-family:Georgia,serif; font-size:17px; line-height:1.6; margin:6px 0; }
+  .tl { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 0; }
+  .tl div { border-radius:9px; padding:7px 8px; font-size:12px; line-height:1.35; border:1px solid transparent; }
+  .tl b { display:block; font-size:13px; } .tl i { font-style:normal; opacity:.85; }
+  .tl .great { background:#1d5a34; border-color:#2f8a52; } .tl .good { background:#2c4a24; border-color:#4b7a3a; }
+  .tl .neutral { background:#2b2640; border-color:#433b60; } .tl .poor { background:#4a2e15; border-color:#8a5a2a; }
+  .tl .bad { background:#5a1d24; border-color:#9a3440; }
+  @media (max-width:700px) { .tl { grid-template-columns:repeat(3,1fr); } }
+  .match-top { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .ring { width:120px; height:120px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column;
+          font-size:34px; font-weight:700; color:var(--text); }
+  .ring small { font-size:12px; font-weight:400; color:var(--muted); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1; min-width:260px; }
+  .pair div { background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.6; }
+  .pair b { color:var(--gold); }
+  .bar { height:8px; border-radius:4px; background:#2b2640; overflow:hidden; margin:4px 0 2px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,#c0763a,#e6c229,#5fd38a); }
+  .comp { background:#120e1d; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; }
+  .comp b { color:var(--gold); }
+  .comps { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px; margin:10px 0; }
+  ul.clean { margin:6px 0; padding-left:20px; line-height:1.6; }
+  .lvbig { font-family:Georgia,serif; font-size:22px; color:var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <div class="who" id="who"><span id="whoName"></span><a href="/admin" id="adminLink" style="display:none" data-i="admin"></a><a href="/logout" data-i="logout"></a></div>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="en">English</button><button data-lang="zh">中文</button><button data-lang="km">ខ្មែរ</button>
+  </div>
+  <h1>&#9995; <span data-i="title"></span></h1>
+  <p data-i="subtitle"></p>
+</header>
+<main>
+  <section class="card" id="details">
+    <h2><span class="step">1</span><span data-i="s1"></span></h2>
+    <div class="grid">
+      <div><label for="name" data-i="name"></label><input type="text" id="name" data-ph="namePh" maxlength="60"></div>
+      <div><label for="bDay" data-i="birthday"></label>
+        <div class="bsel" id="bsel"></div><input type="hidden" id="birthday"></div>
+      <div><label data-i="hand"></label>
+        <div class="seg">
+          <label><input type="radio" name="hand" value="right" checked><span data-i="right"></span></label>
+          <label><input type="radio" name="hand" value="left"><span data-i="left"></span></label>
+        </div></div>
+      <div><label for="focus" data-i="focus"></label>
+        <select id="focus">
+          <option value="general" data-i="f_general"></option><option value="love" data-i="f_love"></option>
+          <option value="career" data-i="f_career"></option><option value="money" data-i="f_money"></option>
+          <option value="study" data-i="f_study"></option><option value="health" data-i="f_health"></option>
+          <option value="family" data-i="f_family"></option>
+        </select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="both"> <span data-i="both"></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span><span data-i="s2"></span></h2>
+    <div class="tabs">
+      <button class="tab active" data-mode="cam" data-i="webcam"></button>
+      <button class="tab" data-mode="upload" data-i="upload"></button>
+    </div>
+    <div class="slots">
+      <div class="slot active" data-slot="palm"><b data-i="slotWrite"></b><span data-i="slotWriteSub"></span></div>
+      <div class="slot" data-slot="past_palm" id="pastSlot" style="display:none"><b data-i="slotOther"></b><span data-i="slotOtherSub"></span></div>
+    </div>
+    <div id="camPane">
+      <div class="stage" id="stage">
+        <video id="video" playsinline webkit-playsinline muted autoplay></video>
+        <div class="camtools">
+          <button type="button" id="torchBtn" style="display:none" data-t="torch">🔦</button>
+          <button type="button" id="flipBtn" style="display:none" data-t="switchCam">🔄</button>
+        </div>
+        <canvas id="overlay"></canvas>
+        <div class="placeholder" id="camPlaceholder" data-ih="camPlaceholder"></div>
+        <div class="pill" id="pill" style="display:none"></div>
+      </div>
+      <div class="row">
+        <button class="alt" id="camBtn" data-i="startCam"></button>
+        <button class="main" id="capBtn" disabled data-i="capture"></button>
+        <select id="camSelect" style="display:none"></select>
+        <label class="check" style="margin:0"><input type="checkbox" id="auto" checked> <span data-i="auto"></span></label>
+      </div>
+      <div class="hint" data-i="camHint"></div>
+      <div class="note" id="httpCam" style="display:none"><span data-i="httpCam"></span> <a id="certLink" href="/cert" style="color:var(--gold)" data-i="certHelpLink"></a></div>
+      <div class="note" id="inApp" style="display:none" data-i="inApp"></div>
+    </div>
+    <div id="upPane" style="display:none">
+      <button class="main snap" id="snap" type="button" data-i="takePhoto"></button>
+      <input type="file" id="snapFile" accept="image/*" capture="environment" style="display:none">
+      <div class="drop" id="drop" data-ih="drop"></div>
+      <input type="file" id="file" accept="image/*" style="display:none">
+    </div>
+    <div class="row">
+      <button class="main" id="readBtn" disabled data-i="read"></button>
+      <div class="spinner" id="spin"></div>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="card" id="result">
+    <h2 data-i="yourReading"></h2>
+    <div class="imgs" id="imgs"></div>
+    <div class="legend" id="lineKey"></div>
+    <table id="profile"></table>
+    <div class="reading" id="reading"></div>
+    <div class="row"><a id="saved" target="_blank" data-i="openSaved"></a><button class="alt" id="again" data-i="again"></button></div>
+  </section>
+
+  <section class="card" id="fcCard">
+    <h2><span class="step">3</span><span data-i="s3"></span></h2>
+    <p class="hint" id="calHint" style="margin:-6px 0 12px"></p>
+    <div class="ftabs">
+      <button class="tab active" data-p="day" data-i="tabDay"></button>
+      <button class="tab" data-p="month" data-i="tabMonth"></button>
+      <button class="tab" data-p="year" data-i="tabYear"></button>
+    </div>
+    <div class="calbar">
+      <button class="alt nav" id="calPrev" aria-label="Previous">&#8249;</button>
+      <div class="callabel" id="calLabel"></div>
+      <button class="alt nav" id="calNext" aria-label="Next">&#8250;</button>
+      <button class="alt" id="calToday" data-i="today"></button>
+      <div class="colorby"><label for="calArea" data-i="colourBy"></label>
+        <select id="calArea">
+          <option value="score" data-i="overall"></option>
+          <optgroup data-il="lifeAreas"><option value="Love" data-i="Love"></option><option value="Career" data-i="Career"></option>
+            <option value="Money" data-i="Money"></option><option value="Energy" data-i="Energy"></option><option value="Study" data-i="Study"></option></optgroup>
+          <optgroup data-il="bestDayFor">
+            <option value="act:travel" data-i="a_travel"></option><option value="act:opening" data-i="a_opening"></option>
+            <option value="act:newshop" data-i="a_newshop"></option><option value="act:wedding" data-i="a_wedding"></option>
+            <option value="act:exam" data-i="a_exam"></option><option value="act:friends" data-i="a_friends"></option>
+            <option value="act:contract" data-i="a_contract"></option><option value="act:move" data-i="a_move"></option>
+            <option value="act:interview" data-i="a_interview"></option><option value="act:invest" data-i="a_invest"></option>
+            <option value="act:haircut" data-i="a_haircut"></option></optgroup>
+        </select></div>
+    </div>
+    <div class="calsum" id="calSum"></div>
+    <div id="cal"></div>
+    <div class="legend">
+      <span class="scale"><span data-i="lg_take"></span><i></i><span data-i="lg_good"></span></span>
+      <span>&#9733; <span data-i="lg_best"></span></span><span>&#9888; <span data-i="lg_care"></span></span>
+      <span>&#9940; <span data-i="lg_unlucky"></span></span><span>&#127874; <span data-i="lg_bday"></span></span>
+      <span>&#127765; <span data-i="lg_full"></span></span><span>&#127761; <span data-i="lg_new"></span></span>
+      <span class="todaykey" data-i="lg_today"></span>
+    </div>
+    <div class="err" id="fErr"></div>
+    <div id="fOut"></div>
+  </section>
+
+  <section class="card" id="matchCard">
+    <h2><span class="step">4</span><span data-i="s4"></span></h2>
+    <p class="hint" style="margin:-6px 0 12px" data-i="matchIntro"></p>
+    <div class="grid">
+      <div><label for="pName" data-i="partnerName"></label><input type="text" id="pName" data-ph="partnerNamePh" maxlength="60"></div>
+      <div><label data-i="partnerBday"></label><div class="bsel" id="psel"></div><input type="hidden" id="pBirthday"></div>
+      <div style="display:flex;align-items:flex-end"><button class="main" id="matchBtn" data-i="checkMatch"></button></div>
+    </div>
+    <div class="hint" id="palmNote" data-i="palmNote"></div>
+    <div class="err" id="mErr"></div>
+    <div id="mOut"></div>
+  </section>
+</main>
+
+<script src="/web/ui_text.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// ---------- language
+let LANG = "en";
+try { LANG = localStorage.getItem("palm_lang") || ""; } catch (e) { LANG = ""; }
+if (!UI[LANG]) LANG = (navigator.language || "en").startsWith("zh") ? "zh" : (navigator.language || "").startsWith("km") ? "km" : "en";
+function T(k, v) {
+  let s = (UI[LANG] && UI[LANG][k] !== undefined) ? UI[LANG][k] : (UI.en[k] !== undefined ? UI.en[k] : k);
+  if (v) for (const [a, b] of Object.entries(v)) s = s.split(`{${a}}`).join(b);
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = T("title");
+  $$("[data-i]").forEach(el => el.textContent = T(el.dataset.i));
+  $$("[data-ih]").forEach(el => el.innerHTML = T(el.dataset.ih));
+  $$("[data-ph]").forEach(el => el.placeholder = T(el.dataset.ph));
+  $$("[data-il]").forEach(el => el.label = T(el.dataset.il));
+  $$("[data-t]").forEach(el => { el.title = T(el.dataset.t); el.setAttribute("aria-label", T(el.dataset.t)); });
+  $$(".langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+  $("#camBtn").textContent = T(stream ? "stopCam" : "startCam");
+  dateSelects.forEach(d => d.relabel());
+}
+$$(".langs button").forEach(b => b.onclick = () => {
+  if (b.dataset.lang === LANG) return;
+  LANG = b.dataset.lang;
+  try { localStorage.setItem("palm_lang", LANG); } catch (e) {}
+  applyLang(); refreshCalendar();
+  if (lastForm) runReading(true);
+  if ($("#mOut").innerHTML) runMatch();
+});
+
+// ---------- day / month / year dropdowns -> hidden YYYY-MM-DD
+const dateSelects = [];
+function makeDateSelect(box, hidden, onChange) {
+  const now = new Date();
+  box.innerHTML = `<select aria-label="day"></select><select aria-label="month"></select><select aria-label="year"></select>`;
+  const [dSel, mSel, ySel] = box.querySelectorAll("select");
+  for (let y = now.getFullYear(); y >= 1900; y--) ySel.add(new Option(y, y));
+  ySel.insertBefore(new Option("", ""), ySel.firstChild); ySel.value = "";
+  mSel.add(new Option("", "")); for (let m = 1; m <= 12; m++) mSel.add(new Option("", m));
+  function fillDays() {
+    const keep = dSel.value, y = +ySel.value || 2000, m = +mSel.value || 1;
+    let n = new Date(y, m, 0).getDate();
+    if (y === now.getFullYear() && m === now.getMonth() + 1) n = now.getDate();
+    dSel.length = 0; dSel.add(new Option(T("day"), ""));
+    for (let d = 1; d <= n; d++) dSel.add(new Option(d, d));
+    dSel.value = keep && +keep <= n ? keep : "";
+  }
+  function relabel() {
+    dSel.options[0].text = T("day"); mSel.options[0].text = T("month"); ySel.options[0].text = T("year");
+    for (let m = 1; m <= 12; m++) mSel.options[m].text = MONTHS_L[LANG][m - 1];
+  }
+  function sync() {
+    const old = hidden.value;
+    hidden.value = ySel.value && mSel.value && dSel.value ? `${ySel.value}-${pad(mSel.value)}-${pad(dSel.value)}` : "";
+    if (hidden.value !== old && onChange) onChange();
+  }
+  [mSel, ySel].forEach(s => s.addEventListener("change", () => { fillDays(); sync(); }));
+  dSel.addEventListener("change", sync);
+  fillDays(); relabel();
+  const api = { relabel, focus: () => dSel.focus() };
+  dateSelects.push(api);
+  return api;
+}
+const validDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+const hasBirthday = () => validDate($("#birthday").value);
+let bdTimer;
+const myDate = makeDateSelect($("#bsel"), $("#birthday"), () => { clearTimeout(bdTimer); bdTimer = setTimeout(refreshCalendar, 200); });
+const partnerDate = makeDateSelect($("#psel"), $("#pBirthday"));
+$("#name").addEventListener("input", () => { clearTimeout(bdTimer); bdTimer = setTimeout(refreshCalendar, 400); });
+$("#focus").addEventListener("change", refreshCalendar);
+
+// ---------- palm slots / tabs
+const shots = { palm: null, past_palm: null };
+let slot = "palm", stream = null, checking = false, readySince = 0;
+const video = $("#video"), overlay = $("#overlay"), ctx = overlay.getContext("2d");
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function setSlot(s) { slot = s; $$(".slot").forEach(e => e.classList.toggle("active", e.dataset.slot === s)); }
+$$(".slot").forEach(e => e.onclick = () => setSlot(e.dataset.slot));
+$("#both").onchange = e => { $("#pastSlot").style.display = e.target.checked ? "" : "none"; if (!e.target.checked) { shots.past_palm = null; setSlot("palm"); } refresh(); };
+$$(".tabs .tab").forEach(t => t.onclick = () => {
+  $$(".tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  $("#camPane").style.display = t.dataset.mode === "cam" ? "" : "none";
+  $("#upPane").style.display = t.dataset.mode === "upload" ? "" : "none";
+  if (t.dataset.mode !== "cam") stopCam();
+});
+function store(blob) {
+  shots[slot] = blob;
+  const el = $(`.slot[data-slot="${slot}"]`);
+  el.querySelector("img")?.remove();
+  const img = new Image(); img.src = URL.createObjectURL(blob); el.appendChild(img);
+  if (slot === "palm" && $("#both").checked && !shots.past_palm) setSlot("past_palm");
+  refresh();
+}
+function refresh() { $("#readBtn").disabled = !($("#both").checked ? shots.palm && shots.past_palm : shots.palm); }
+function slotHand() {
+  const w = document.querySelector("input[name=hand]:checked").value;
+  return slot === "palm" ? w : (w === "right" ? "left" : "right");
+}
+
+const liveCam = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+// ---------- camera: PC webcam, iPhone (Safari/Chrome) and Android (Chrome/Samsung) -- front or back
+const touch = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);          // iPad reports itself as a Mac
+let facing = touch ? "environment" : "user";      // phones: back camera (sharper, has a flash); PC: the webcam
+let deviceId = null, torchOn = false, camStarting = false;
+function camErrorText(e) {
+  const n = e && e.name;
+  if (!window.isSecureContext) return T("camErrInsecure");
+  if (n === "NotAllowedError" || n === "SecurityError") return T(/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) ? "camErrDeniedIos" : "camErrDenied");
+  if (n === "NotFoundError" || n === "OverconstrainedError" || n === "DevicesNotFoundError") return T("camErrNone");
+  if (n === "NotReadableError" || n === "TrackStartError" || n === "AbortError") return T("camErrBusy");
+  return T("camErr", { e: (e && e.message) || n || "?" });
+}
+async function openStream() {
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  const tries = deviceId ? [{ deviceId: { exact: deviceId }, ...size }]
+                         : [{ facingMode: { ideal: facing }, ...size }, { facingMode: { ideal: facing } }, true];
+  let last;
+  for (const v of tries) {                       // older phones refuse big sizes -> fall back step by step
+    try { return await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); }
+    catch (e) { last = e; if (e.name === "NotAllowedError" || e.name === "SecurityError") break; }
+  }
+  throw last;
+}
+async function startCam() {
+  if (camStarting) return;
+  if (!liveCam) { $("#err").textContent = T("camErrInsecure"); return; }
+  camStarting = true; $("#camBtn").disabled = true;
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await openStream();
+    video.srcObject = stream;
+    video.setAttribute("playsinline", ""); video.muted = true;
+    await video.play().catch(() => {});          // iOS: play() must follow the tap -- it does, we are inside it
+    const track = stream.getVideoTracks()[0], st = track.getSettings ? track.getSettings() : {};
+    const isFront = st.facingMode ? st.facingMode === "user" : (deviceId ? /front|user|face/i.test(track.label) : facing === "user");
+    if (st.facingMode) facing = st.facingMode === "user" ? "user" : "environment";
+    $("#stage").classList.toggle("mirror", isFront);  // mirror like a mirror only for the selfie camera
+    await new Promise(r => video.videoWidth ? r() : video.addEventListener("loadedmetadata", r, { once: true }));
+    fitStage();
+    torchOn = false;
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    $("#torchBtn").style.display = caps.torch ? "" : "none"; $("#torchBtn").classList.remove("on");
+    await listCams(track);
+    $("#camPlaceholder").style.display = "none"; $("#pill").style.display = "";
+    $("#camBtn").textContent = T("stopCam"); $("#capBtn").disabled = false; $("#err").textContent = "";
+    if (!checkRunning) checkLoop();
+  } catch (e) {
+    stopCam(); $("#err").textContent = camErrorText(e);
+  } finally { camStarting = false; $("#camBtn").disabled = false; }
+}
+function fitStage() {                              // portrait phone video -> portrait stage
+  const s = $("#stage");
+  if (video.videoWidth && video.videoHeight) s.style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+  s.style.width = video.videoHeight > video.videoWidth ? "min(100%, calc(72vh * " + (video.videoWidth / video.videoHeight).toFixed(4) + "))" : "";
+}
+video.addEventListener("resize", fitStage);       // phone rotated
+async function listCams(track) {
+  let cams = [];
+  try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput"); } catch (e) {}
+  $("#flipBtn").style.display = (touch || cams.length > 1) ? "" : "none";
+  const sel = $("#camSelect");
+  if (!touch && cams.length > 1) {                // PC with several webcams: pick by name
+    const cur = track.getSettings ? track.getSettings().deviceId : null;
+    sel.innerHTML = cams.map((d, i) => `<option value="${d.deviceId}">${(d.label || "Camera " + (i + 1)).replace(/</g, "&lt;")}</option>`).join("");
+    if (cur) sel.value = cur;
+    sel.style.display = "";
+  } else sel.style.display = "none";
+}
+$("#camSelect").onchange = () => { deviceId = $("#camSelect").value; startCam(); };
+$("#flipBtn").onclick = () => { facing = facing === "user" ? "environment" : "user"; deviceId = null; startCam(); };
+$("#torchBtn").onclick = async () => {
+  const track = stream && stream.getVideoTracks()[0]; if (!track) return;
+  try { torchOn = !torchOn; await track.applyConstraints({ advanced: [{ torch: torchOn }] }); }
+  catch (e) { torchOn = false; }
+  $("#torchBtn").classList.toggle("on", torchOn);
+};
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null; ctx.clearRect(0, 0, overlay.width, overlay.height);
+  $("#camPlaceholder").style.display = ""; $("#pill").style.display = "none";
+  $("#torchBtn").style.display = "none"; $("#flipBtn").style.display = "none";
+  $("#camBtn").textContent = T("startCam"); $("#capBtn").disabled = true;
+}
+$("#camBtn").onclick = () => stream ? stopCam() : startCam();
+document.addEventListener("visibilitychange", () => { if (document.hidden && stream) stopCam(); }); // phone locked / app switched
+function frameBlob(maxW, q) {
+  const w = video.videoWidth, h = video.videoHeight, s = Math.min(1, maxW / w);
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", q));
+}
+function draw(info) {
+  overlay.width = overlay.clientWidth; overlay.height = overlay.clientHeight;
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const pill = $("#pill"); pill.textContent = info.message; pill.classList.toggle("ok", !!info.ok);
+  if (!info.points) return;
+  const vr = video.videoWidth / video.videoHeight, cr = overlay.width / overlay.height;
+  const w = vr > cr ? overlay.width : overlay.height * vr, h = vr > cr ? overlay.width / vr : overlay.height;
+  const ox = (overlay.width - w) / 2, oy = (overlay.height - h) / 2;
+  ctx.strokeStyle = info.mode === "outline" ? "rgba(242,196,109,.9)" : (info.ok ? "#5fd38a" : "#78e6ff");
+  ctx.lineWidth = 3; ctx.lineCap = "round";
+  for (const [a, b] of LINKS) {
+    const p = info.points[a], q = info.points[b];
+    ctx.beginPath(); ctx.moveTo(ox + p[0] * w, oy + p[1] * h); ctx.lineTo(ox + q[0] * w, oy + q[1] * h); ctx.stroke();
+  }
+}
+let checkRunning = false;
+async function checkLoop() {
+  if (!stream) { checkRunning = false; return; }
+  checkRunning = true;
+  if (!checking && video.videoWidth) {
+    checking = true;
+    try {
+      const fd = new FormData(); fd.append("frame", await frameBlob(640, 0.7), "f.jpg"); fd.append("hand", slotHand()); fd.append("lang", LANG);
+      const info = await (await fetch("/api/check", { method: "POST", body: fd })).json();
+      if (stream) {
+        draw(info);
+        if (info.ok && $("#auto").checked && info.mode === "landmarks") {
+          readySince = readySince || Date.now();
+          const left = 2 - (Date.now() - readySince) / 1000;
+          $("#pill").textContent = left > 0 ? T("holdStill", { s: left.toFixed(1) }) : T("captured");
+          if (left <= 0) { readySince = 0; await capture(); }
+        } else readySince = 0;
+      }
+    } catch (e) { /* busy: try again */ }
+    checking = false;
+  }
+  setTimeout(checkLoop, 300);
+}
+async function capture() {
+  if (!stream) return;
+  const before = slot;
+  store(await frameBlob(1920, 0.92));
+  if (before === slot || ($("#both").checked && shots.palm && shots.past_palm)) stopCam();
+}
+$("#capBtn").onclick = capture;
+
+// ---------- upload / phone camera
+const drop = $("#drop"), file = $("#file"), snapFile = $("#snapFile");
+$("#snap").onclick = () => snapFile.click();
+snapFile.onchange = () => { if (snapFile.files[0]) store(snapFile.files[0]); snapFile.value = ""; };
+drop.onclick = () => file.click();
+file.onchange = () => { if (file.files[0]) store(file.files[0]); file.value = ""; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) store(e.dataTransfer.files[0]); };
+
+// ---------- reading
+let lastForm = null, lastLines = null;
+$("#readBtn").onclick = () => {
+  $("#err").textContent = "";
+  if (!hasBirthday()) { $("#err").textContent = T("needBday"); myDate.focus(); return; }
+  lastForm = { name: $("#name").value, birthday: $("#birthday").value, hand: document.querySelector("input[name=hand]:checked").value,
+               focus: $("#focus").value, palm: shots.palm, past: $("#both").checked ? shots.past_palm : null };
+  runReading(false);
+};
+async function runReading(rerender) {
+  const f = lastForm, fd = new FormData();
+  ["name", "birthday", "hand", "focus"].forEach(k => fd.append(k, f[k]));
+  fd.append("lang", LANG); fd.append("save", rerender ? "0" : "1");
+  fd.append("palm", f.palm, "palm.jpg");
+  if (f.past) fd.append("past_palm", f.past, "past.jpg");
+  $("#readBtn").disabled = true; $("#spin").style.display = "block";
+  try {
+    const r = await fetch("/api/read", { method: "POST", body: fd }), j = await r.json();
+    if (r.status === 401) loginAgain();
+    if (!r.ok) throw new Error(j.error || "Reading failed");
+    showReading(j, rerender);
+  } catch (e) { $("#err").textContent = e.message; }
+  $("#spin").style.display = "none"; refresh();
+}
+const LINE_HEX = { heart: "#ff3c3c", head: "#28b4ff", life: "#3cdc3c", fate: "#dc50dc" };
+function showReading(j, rerender) {
+  const p = j.profile, R = j.reading;
+  $("#imgs").innerHTML = j.images.map(i => `<figure><img src="${i.src}"><figcaption>${esc(i.label)}</figcaption></figure>`).join("");
+  $("#lineKey").innerHTML = Object.entries(LINE_HEX).map(([k, c]) => `<span><span style="color:${c}">&#9632;</span> ${esc(T(k))}</span>`).join("");
+  const rows = [[T("p_name"), p.name], [T("p_bday"), T("bdayFmt", { d: p.birthday, w: p.weekday, a: p.age })],
+    [T("p_west"), p.western], [T("p_chin"), p.chinese], [T("p_lp"), p.life_path], [T("p_hand"), p.hand_type],
+    [T("heart"), j.line_text.heart], [T("head"), j.line_text.head], [T("life"), j.line_text.life], [T("fate"), j.line_text.fate],
+    [T("p_lucky"), T("luckyFmt", { c: R.lucky.colour, d: R.lucky.day, n: R.lucky.number })]];
+  $("#profile").innerHTML = rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
+  const sec = (t, ps) => `<h3>${esc(t)}</h3>` + ps.map(x => `<p>${esc(x)}</p>`).join("");
+  $("#reading").innerHTML = sec(T("past"), R.past) + sec(T("present"), R.present) + sec(T("future"), R.future)
+    + focusCard(R.focus) + R.notes.map(n => `<p class="note">${esc(n)}</p>`).join("") + `<p class="disc">${esc(R.disclaimer)}</p>`;
+  if (j.report) $("#saved").href = `/readings/${j.report.split("/").map(encodeURIComponent).join("/")}/reading.html`;
+  $("#result").style.display = "block";
+  if (!rerender) {
+    $("#result").scrollIntoView({ behavior: "smooth" });
+    lastLines = j.lines; refreshCalendar();
+  }
+}
+$("#again").onclick = () => {
+  shots.palm = shots.past_palm = null; $$(".slot img").forEach(i => i.remove()); setSlot("palm"); refresh();
+  $("#result").style.display = "none"; lastForm = null; lastLines = null; refreshCalendar();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+// ---------- fortune calendar + forecast
+let fPeriod = "day", calY, calM, selDay = null, calData = null;
+function fDefaults() { const t = new Date(); calY = t.getFullYear(); calM = t.getMonth() + 1; selDay = iso(t); }
+fDefaults();
+const stars = n => `<span class="stars">${"&#9733;".repeat(n)}<span class="off">${"&#9733;".repeat(5 - n)}</span></span>`;
+function colour(v) { const t = Math.max(0, Math.min(1, (v - 1) / 4)), h = 20 + 115 * t; return { bg: `hsl(${h},48%,${17 + 9 * t}%)`, bd: `hsl(${h},55%,40%)` }; }
+const baseBody = () => ({ name: $("#name").value, birthday: $("#birthday").value, focus: $("#focus").value, lines: lastLines, lang: LANG });
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (r.status === 401) loginAgain(); if (!r.ok) throw new Error(j.error || "error"); return j;
+}
+$$(".ftabs .tab").forEach(t => t.onclick = () => setPeriod(t.dataset.p));
+function setPeriod(p) { fPeriod = p; $$(".ftabs .tab").forEach(x => x.classList.toggle("active", x.dataset.p === p)); drawCalendar(); loadForecast(); }
+$("#calPrev").onclick = () => step(-1);
+$("#calNext").onclick = () => step(1);
+$("#calToday").onclick = () => { fDefaults(); drawCalendar(); loadForecast(); };
+$("#calArea").onchange = () => paint();
+function step(k) {
+  if (fPeriod === "year") calY += k;
+  else { calM += k; if (calM < 1) { calM = 12; calY--; } if (calM > 12) { calM = 1; calY++; } }
+  if (fPeriod === "day") { const d = Math.min(+selDay.slice(8), new Date(calY, calM, 0).getDate()); selDay = `${calY}-${pad(calM)}-${pad(d)}`; }
+  drawCalendar(); loadForecast();
+}
+function refreshCalendar() {
+  $("#calHint").textContent = !hasBirthday() ? "" : T(lastLines ? "calHintPalm" : "calHintBday");
+  $("#palmNote").style.display = lastLines ? "none" : "";
+  if (!hasBirthday()) {
+    calData = null; $("#calSum").textContent = ""; $("#fOut").innerHTML = ""; $("#calLabel").textContent = "";
+    $("#cal").innerHTML = `<div class="placeholder" style="position:static;padding:40px 10px;border:1px dashed var(--line);border-radius:12px">${T("calNeed")}</div>`;
+    return;
+  }
+  drawCalendar(); loadForecast();
+}
+async function drawCalendar() {
+  if (!hasBirthday()) return;
+  const view = fPeriod === "year" ? "year" : "month";
+  try { calData = await post("/api/calendar", { ...baseBody(), view, year: calY, month: calM }); $("#calLabel").textContent = calData.label; paint(); }
+  catch (e) { $("#fErr").textContent = e.message; }
+}
+function icons(c) {
+  let s = "";
+  if (c.birthday) s += "&#127874;";
+  if (c.unlucky) s += "&#9940;"; else if (c.best) s += "&#9733;"; else if (c.careful) s += "&#9888;";
+  if (c.moon === "full") s += "&#127765;"; else if (c.moon === "new") s += "&#127761;";
+  return s;
+}
+function paint() {
+  const j = calData; if (!j) return;
+  const area = $("#calArea").value, today = iso(new Date());
+  const actVal = s => j.view === "year" ? Math.max(1, Math.min(5, 3 + s * 1.2)) : (s >= 3 ? 5 : s >= 1.5 ? 4 : s >= 0 ? 3 : 1.3);
+  const val = c => area === "score" ? c.score : area.startsWith("act:") ? actVal(c.acts[area.slice(4)]) : c.areas[area];
+  const lab = c => {
+    if (area === "score") return c.score;
+    if (!area.startsWith("act:")) return "&#9733;".repeat(val(c));
+    const v = val(c);
+    return T(v >= 4.5 ? "lv_excellent" : v >= 3.6 ? "lv_good" : v >= 2.5 ? "lv_fair" : v >= 1.8 ? "lv_weak" : "lv_avoid");
+  };
+  const sm = j.summary;
+  $("#calSum").innerHTML = `${T(j.view === "year" ? "yearNumber" : "monthNumber")} <b>${sm.number}</b> &middot; ${esc(sm.theme)} &middot; ` +
+    `${esc(sm.animal)} (<b>${esc(sm.relation)}</b>) &middot; ${T("overallScore")} <b>${sm.score}/5</b>`;
+  if (j.view === "year") {
+    const nowM = new Date().getFullYear() === j.year ? new Date().getMonth() + 1 : 0;
+    $("#cal").innerHTML = `<div class="ygrid">` + j.months.map(c => {
+      const col = colour(val(c));
+      return `<div class="cell${c.month === nowM ? " today" : ""}" data-m="${c.month}" style="background:${col.bg};border-color:${col.bd}" title="${esc(c.label)}: ${c.score}/5">
+        <span class="ic">${icons(c)}</span><span class="dn">${esc(c.short)}</span><span class="th">${esc(c.theme)}</span>
+        <span class="sc">${area === "score" ? c.score + "/5" : lab(c)}</span></div>`;
+    }).join("") + `</div>`;
+    $$("#cal .cell[data-m]").forEach(el => el.onclick = () => { calM = +el.dataset.m; setPeriod("month"); });
+    return;
+  }
+  let html = `<div class="cgrid">` + T("wd").map(w => `<div class="wd">${w}</div>`).join("");
+  for (let k = 0; k < j.first_weekday; k++) html += `<div class="cell blank"></div>`;
+  for (const c of j.days) {
+    const col = colour(val(c)), cls = ["cell"];
+    if (c.date === today) cls.push("today");
+    if (fPeriod === "day" && c.date === selDay) cls.push("sel");
+    html += `<div class="${cls.join(" ")}" data-d="${c.date}" style="background:${col.bg};border-color:${col.bd}"
+      title="${c.date}: ${c.score}/5, ${esc(c.officer)}, ${esc(c.animal)} (${esc(c.rel_label)}), ${esc(c.moon_name)}">
+      <span class="ic">${icons(c)}</span><span class="dn">${c.day}</span><span class="sc">${lab(c)}</span></div>`;
+  }
+  $("#cal").innerHTML = html + `</div>`;
+  $$("#cal .cell[data-d]").forEach(el => el.onclick = () => { selDay = el.dataset.d; if (fPeriod !== "day") setPeriod("day"); else { paint(); loadForecast(); } });
+}
+async function loadForecast() {
+  $("#fErr").textContent = "";
+  if (!hasBirthday()) return;
+  const value = fPeriod === "day" ? selDay : fPeriod === "month" ? `${calY}-${pad(calM)}` : String(calY);
+  try { renderForecast(await post("/api/forecast", { ...baseBody(), period: fPeriod, value })); }
+  catch (e) { $("#fErr").textContent = e.message; }
+}
+const SW = { green:"#2e9e5b", teal:"#1f9e9a", red:"#d93b3b", pink:"#e87aa8", purple:"#8e5bd6", yellow:"#e6c229", beige:"#d8c3a0",
+  brown:"#8a5a35", white:"#f2f2f2", gold:"#d4a52a", silver:"#b8bcc4", black:"#111", navy:"#1d2b64", blue:"#2f6fd6", orange:"#ee8a2f", "light blue":"#8ccaf0" };
+// detailed block for the chosen focus (health, study, work, money, love, family, general)
+function focusCard(F) {
+  if (!F) return "";
+  const lab = F.labels, chipList = (title, items, cls) => items && items.length
+    ? `<div class="chips"><span class="${cls}">${esc(title)}:</span>${items.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : "";
+  const hours = F.hours && F.hours.items.length ? `<h4 class="sub">&#9200; ${esc(F.hours.title)}</h4><div class="chips">`
+    + F.hours.items.map(x => `<span class="chip"><b>${x.time}</b> ${esc(x.animal)} &middot; ${esc(x.why)}</span>`).join("")
+    + (F.hours.avoid.length ? `<span class="care">${esc(lab.avoid_hours)}:</span>` + F.hours.avoid.map(x => `<span class="chip">${x}</span>`).join("") : "")
+    + `</div>` : "";
+  const per = F.per_criterion ? `<h4 class="sub">${esc(lab.per)}</h4><div class="bestgrid">`
+    + F.per_criterion.map(p => `<div>${p.icon} <b>${esc(p.name)}</b><br>${p.items.map(esc).join(", ")}</div>`).join("") + `</div>` : "";
+  const people = F.people ? chipList(F.people.title_good, F.people.good, "good") + chipList(F.people.title_careful, F.people.careful, "care") : "";
+  return `<div class="fcard"><h3><span>${F.icon} ${esc(F.title)}</span><span>${stars(F.stars)}</span></h3>
+    <p class="intro">${esc(F.intro)}</p>
+    <div class="crit">${F.criteria.map(c => `<div><div class="cn"><span>${c.icon} ${esc(c.name)}</span>${stars(c.stars)}</div><p>${esc(c.text)}</p></div>`).join("")}</div>
+    ${hours}
+    ${F.best_days ? chipList(F.best_days.title, F.best_days.items, "good") : ""}
+    ${F.careful_days ? chipList(F.careful_days.title, F.careful_days.items, "care") : ""}
+    ${per}${people}
+    ${F.extra.length ? `<h4 class="sub">${esc(lab.extra)}</h4><ul>${F.extra.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${F.checklist.length ? `<h4 class="sub">${esc(lab.checklist)}</h4><ul class="ck">${F.checklist.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${F.note ? `<p class="note">${esc(F.note)}</p>` : ""}</div>`;
+}
+function renderForecast(f) {
+  const n = f.numbers, L = f.lucky;
+  const nums = [["py", n.personal_year], ["pm", n.personal_month], ["pd", n.personal_day]].filter(x => x[1] !== undefined)
+    .map(([a, b]) => `<span class="chip">${T(a)} <b>${b}</b></span>`).join("");
+  const list = (o, cls) => o ? `<div class="chips"><span class="${cls}">${esc(o.title)}:</span>` + o.items.map(i => `<span class="chip">${esc(i)}</span>`).join("") + `</div>` : "";
+  const alerts = (f.alerts || []).map(a => `<div class="alert ${a.level}">${a.level === "major" ? "&#9940;" : "&#9888;"} ${esc(a.text)}</div>`).join("");
+  const g = f.luck;
+  const swatch = (key, label) => `<span class="chip"><span class="sw" style="background:${SW[key] || key}"></span>${esc(label)}</span>`;
+  const luckHtml = !g ? "" : `
+    <h4 class="sub">${T("luckGuide")} &middot; ${esc(g.officer.name)} (${esc(g.officer.chinese)})</h4>
+    <div class="hint" style="margin:0">${T("almanac")}: ${esc(g.officer.meaning)}</div>
+    <div class="acts">${g.activities.map(a => `<div class="act" title="${esc(a.why)}"><span class="ai">${a.icon}</span>
+      <span class="an">${esc(a.name)}</span><span class="lv ${a.css}">${esc(a.level)}</span></div>`).join("")}</div>
+    <h4 class="sub">${T("hourTitle")}</h4>
+    <div class="tl">${g.timeline.map(h => `<div class="${h.css}" title="${esc(h.why)}"><b>${h.time}</b>${esc(h.animal)} &middot; ${esc(h.level)}<br><i>${esc(h.tip)}</i></div>`).join("")}</div>
+    <h4 class="sub">${T("wearTitle")}</h4>
+    <div class="chips"><span class="good">${T("wear")}</span>${g.dress.wear.map((c, i) => swatch(c, g.dress.wear_l[i])).join("")}</div>
+    ${g.dress.avoid.length ? `<div class="chips"><span class="care">${T("avoidC")}</span>${g.dress.avoid.map((c, i) => swatch(c, g.dress.avoid_l[i])).join("")}</div>` : ""}
+    <div class="hint" style="margin:0">${T("why")}: ${esc(g.dress.why)}</div>
+    <div class="chips" style="margin-top:12px"><span class="good">${T("goodCompany")}</span>${g.company.map(x => `<span class="chip">${esc(T("people", { x }))}</span>`).join("")}</div>
+    <div class="chips"><span class="care">${T("avoidArg")}</span>${g.careful_with.map(x => `<span class="chip">${esc(T("people", { x }))}</span>`).join("")}</div>`;
+  const bestActs = !f.activity_best ? "" : `<h4 class="sub">${T(f.period === "year" ? "bestMonthsFor" : "bestDatesFor")}</h4>
+    <div class="bestgrid">${f.activity_best.map(a => `<div>${a.icon} <b>${esc(a.name)}</b><br>${a.items.map(esc).join(", ") || "-"}</div>`).join("")}</div>`;
+  $("#fOut").innerHTML = alerts + `
+    <div class="fhead"><h3>${esc(f.label)}</h3><div>${stars(Math.round(f.score))} <span class="hint">${f.score}/5</span></div></div>
+    <div class="chips">${nums}<span class="chip">${T("theme")} <b>${esc(f.theme)}</b></span></div>
+    <p class="fsent">${esc(f.overall)}</p>
+    <div class="box"><b>${esc(f.chinese.title)}</b><br>${esc(f.chinese.text)}</div>
+    ${f.sky.map(x => `<div class="box">${esc(x)}</div>`).join("")}
+    <div class="areas">${f.areas.map(a => `<div class="area"><h4>${esc(a.name)}</h4>${stars(a.stars)}<p>${esc(a.text)}</p></div>`).join("")}</div>
+    ${focusCard(f.focus)}
+    ${luckHtml}${bestActs}${list(f.best, "good")}${list(f.careful, "care")}
+    <div class="chips"><span class="chip"><span class="sw" style="background:${SW[L.colour_key] || L.colour_key}"></span>${T("luckyColour")} <b>${esc(L.colour)}</b></span>
+      <span class="chip">${T("number")} <b>${L.number}</b></span><span class="chip">${T("direction")} <b>${esc(L.direction)}</b></span>
+      <span class="chip">${T("bestTime")} <b>${esc(L.time)}</b></span></div>
+    <div class="box"><b>${T("advice")}</b> ${esc(f.advice)}</div>
+    ${f.notes.map(x => `<p class="note">${esc(x)}</p>`).join("")}<p class="disc">${esc(f.disclaimer)}</p>`;
+}
+
+// ---------- love & partner match
+$("#matchBtn").onclick = runMatch;
+async function runMatch() {
+  $("#mErr").textContent = "";
+  if (!hasBirthday()) { $("#mErr").textContent = T("needOwnBday"); myDate.focus(); return; }
+  if (!validDate($("#pBirthday").value)) { $("#mErr").textContent = T("needPartnerBday"); partnerDate.focus(); return; }
+  try {
+    const m = await post("/api/match", { ...baseBody(), partner_name: $("#pName").value, partner_birthday: $("#pBirthday").value });
+    renderMatch(m);
+  } catch (e) { $("#mErr").textContent = e.message; }
+}
+function renderMatch(m) {
+  const col = colour(1 + (m.score - 40) / 15);
+  const person = (who, p) => `<div><b>${esc(who)}${p.name ? " · " + esc(p.name) : ""}</b><br>${esc(p.chinese)}<br>${esc(p.western)}<br>${T("lifePath")} ${p.life_path}</div>`;
+  const li = a => `<ul class="clean">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  $("#mOut").innerHTML = `
+    <div class="match-top">
+      <div class="ring" style="background:${col.bg};border:3px solid ${col.bd}">${m.score}<small>/ 100</small></div>
+      <div style="flex:1;min-width:200px"><div class="lvbig">${esc(m.level)}</div>
+        <div class="pair" style="margin-top:8px">${person(T("you"), m.you)}${person(T("partner"), m.partner)}</div></div>
+    </div>
+    <h4 class="sub">${T("components")}</h4>
+    <div class="comps">${m.components.map(c => `<div class="comp"><b>${esc(c.name)}</b> &middot; ${c.score}<div class="bar"><i style="width:${c.score}%"></i></div>${esc(c.text)}</div>`).join("")}</div>
+    <h4 class="sub">${T("loveAreas")}</h4>
+    <div class="areas">${m.areas.map(a => `<div class="area"><h4>${esc(a.name)}</h4>${stars(a.stars)}</div>`).join("")}</div>
+    <h4 class="sub">${esc(m.titles["Strengths"])}</h4>${li(m.strengths)}
+    <h4 class="sub">${esc(m.titles["Watch out"])}</h4>${li([m.challenge])}
+    <div class="box"><b>${esc(m.titles["Advice"])}:</b> ${esc(m.advice)}</div>
+    <h4 class="sub">&#128145; ${esc(m.titles["Best days together (next 2 months)"])}</h4>
+    <div class="chips">${m.best_days.map(d => `<span class="chip">${esc(d)}</span>`).join("") || "-"}</div>
+    <h4 class="sub">&#128141; ${esc(m.titles["Wedding / engagement dates for both (next 12 months)"])}</h4>
+    <div class="chips">${m.weddings.map(d => `<span class="chip">${esc(d)}</span>`).join("") || "-"}</div>
+    <p class="disc">${esc(m.disclaimer)}</p>`;
+}
+
+// ---------- signed-in user, phones, expired login
+function loginAgain() { alert(T("sessionEnded")); location.href = "/"; }
+fetch("/api/me").then(r => r.ok ? r.json() : null).then(m => {
+  if (!m || !m.user) return;
+  if (m.role === "guest") { $("#who").style.display = "none"; return; }   // open mode: no account, nothing to show
+  $("#whoName").textContent = "👤 " + m.user;
+  if (m.role === "admin") $("#adminLink").style.display = "";
+  if (!$("#name").value) $("#name").value = m.user;
+});
+if (touch) $("#snap").style.display = "block";
+// in-app browsers (LINE, Facebook, Messenger, Instagram, Telegram, WeChat, TikTok...) often block the camera
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Telegram|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
+if (inApp) $("#inApp").style.display = "";
+if (!liveCam) {                       // http on a phone: the browser blocks the live camera -> start on Upload / Take photo
+  $("#httpCam").style.display = "";
+  $(".tabs .tab[data-mode=upload]").click();
+}
+
+applyLang();
+refreshCalendar();
+
+</script>
+</body>
+</html>
